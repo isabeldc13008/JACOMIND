@@ -56,6 +56,13 @@ MATRIZ: dict[str, set[str]] = {
     "eventos.exportar": {"operaciones", "gerencia"},
 }
 
+# El administrador ve y puede hacer todo lo interno. Quedan fuera solo las acciones propias del portal de una empresa
+# cliente (sus solicitudes, su portal de beneficios y el asistente del portal), que exigen pertenecer a esa empresa.
+SOLO_EMPRESA = {"pqrs.crear", "pqrs.ver_propias", "beneficios.portal", "agente.portal"}
+for _accion, _roles in MATRIZ.items():
+    if _accion not in SOLO_EMPRESA:
+        _roles.add("admin")
+
 
 def filas_permisos() -> list[tuple[str, str]]:
     return sorted((rol, accion) for accion, roles in MATRIZ.items() for rol in roles)
@@ -74,6 +81,7 @@ IDENTIDADES = [
     ("fin1", "Fernando Finanzas (ficticio)", "GREEN", "finanzas"),
     ("aten1", "Ana Atención (ficticia)", "GREEN", "atencion"),
     ("ger1", "Gabriela Gerencia (ficticia)", "GREEN", "gerencia"),
+    ("admin1", "Andrés Administración (ficticio)", "GREEN", "admin"),
     ("cli_a", "Usuario externo Empresa A", "EMP-A", "empresa"),
     ("cli_b", "Usuario externo Empresa B", "EMP-B", "empresa"),
 ]
