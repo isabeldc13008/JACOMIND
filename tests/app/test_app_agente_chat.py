@@ -157,6 +157,24 @@ class PruebasModelosModoBasico(CasoBase):
         self.assertIn("Sin información", r["texto"])                                            # nunca «saludable» sin observaciones
 
 
+@unittest.skipUnless(HAY_LANGGRAPH, "LangGraph no instalado")
+class PruebasAlcance(CasoBase):
+    def test_instrucciones_limitan_el_asistente_a_la_aplicacion(self):
+        with self.db.conexion() as con:
+            texto = agente_chat.instrucciones(self.usuario("ventas1"), {"corte": "2026-10-31"}, ["ficha_cliente"])
+        self.assertIn("Solo respondes preguntas sobre JACOMIND", texto)
+        self.assertIn(agente_chat.FUERA_DE_ALCANCE, texto)
+
+    def test_pregunta_ajena_recibe_el_mensaje_de_alcance_sin_herramientas(self):
+        modelo = ModeloSimulado([agente_chat.FUERA_DE_ALCANCE])
+        with mock.patch.object(agente_chat, "disponible", return_value=True),                 mock.patch.object(llm, "modelo_con_herramientas", side_effect=lambda hs: modelo.bind_tools(hs)):
+            with self.db.conexion() as con:
+                r = agente.preguntar(con, self.usuario("ventas1"), "¿Cuál es la capital de Francia?", "activo", "alcance")
+        self.assertEqual(r["texto"], agente_chat.FUERA_DE_ALCANCE)
+        self.assertEqual(r["pasos"], [])
+        self.assertIn("Solo respondes preguntas sobre JACOMIND", str(modelo.vistos[0][0].content))
+
+
 class PruebasSinModelo(CasoBase):
     def test_sin_modelo_se_usa_el_grafo_de_reglas(self):
         with mock.patch.object(agente_chat, "disponible", return_value=False):
