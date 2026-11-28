@@ -216,17 +216,32 @@ def _html(c: dict, revision: int, generado_en: str, autor: str) -> str:
                        f"a {e(_millones(esc8['simulado_cop']))}: {e(_millones(esc8['diferencia_cop']))} más. Es un escenario hipotético, no un resultado.</p>"
                        if esc8 and esc8.get("base_cop") is not None else "<p>Sin exposición en dólares publicada.</p>")
     pqrs_txt = ", ".join(f"{k.replace('_', ' ')}: {v}" for k, v in c["pqrs"].items())
+    fams_exec = [f for f in comp.get("familias", []) if f.get("familia") != "Total" and f.get("diferencia") is not None]
+    foco_exec = max(fams_exec, key=lambda f: abs(f["diferencia"]), default=None)
+    if comp.get("estado") == "ok":
+        variacion_exec = comp.get("diferencia") or 0
+        ventas_exec = f"{_millones(comp['valor'])} · {'+' if variacion_exec >= 0 else '−'}{_millones(abs(variacion_exec))} frente al mes anterior"
+    else:
+        ventas_exec = f"{_millones(r['ingreso_cop'])} acumulados · sin comparación mensual disponible"
+    foco_texto = (f"{e(foco_exec['familia'])}: {'subió' if foco_exec['diferencia'] > 0 else 'bajó'} {e(_millones(abs(foco_exec['diferencia'])))}"
+                  if foco_exec else "No hay una variación por familia para priorizar")
+    ejecutivo = f"""<section class=ejecutivo aria-labelledby=ejecutivo-titulo>
+<p class=eyebrow>LECTURA PARA GERENCIA · 1 MINUTO</p><h2 id=ejecutivo-titulo>Lo importante de este cierre</h2>
+<div class=ejecutivo-grid><div class=ejecutivo-cifra><span>Ventas del último mes completo</span><strong>{e(ventas_exec)}</strong><small>Datos hasta el {e(_fecha_larga(corte))}</small></div>
+<div class=ejecutivo-cifra><span>Cartera que requiere atención</span><strong>{c['requieren_revision']} de {r['clientes']} clientes</strong><small>Acciones distintas del seguimiento habitual</small></div>
+<div class=ejecutivo-cifra><span>Principal foco de variación</span><strong>{foco_texto}</strong><small>La causa comercial requiere evidencia adicional</small></div></div>
+<div class=ejecutivo-pasos><strong>Para la reunión</strong><ol><li>Confirmar qué explica la variación de ventas.</li><li>Asignar seguimiento a la cartera priorizada.</li><li>Revisar el detalle y las fuentes en el anexo.</li></ol></div></section>"""
     return f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe mensual · {e(_mes(corte))}</title>
-<style>body{{font:14px/1.5 system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#1d2a24}}h1{{font-size:22px}}h2{{font-size:16px;margin-top:28px;border-bottom:1px solid #ccd}}
+<style>body{{font:14px/1.5 Inter,system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#17152f;background:#f5f6fa}}h1{{font-size:22px}}h2{{font-size:16px;margin-top:28px;border-bottom:1px solid #e6e4ec}}
 table{{border-collapse:collapse;width:100%}}td,th{{border-bottom:1px solid #e3e6e4;padding:4px 6px;text-align:left}}.n{{text-align:right;font-variant-numeric:tabular-nums}}
 .meta,.ref{{color:#566;font-size:12px}}.ref{{font-style:italic}}.aviso{{background:#fff6e0;padding:8px;border-radius:6px}}.frase{{font-size:16px}}
 .barras{{display:grid;gap:4px;margin:8px 0}}.barra{{display:grid;grid-template-columns:minmax(120px,30%) 1fr minmax(140px,auto);gap:8px;align-items:center}}
 .pista{{background:#eef0ee;height:14px;border-radius:3px;overflow:hidden}}.relleno{{display:block;height:100%;background:#2a78d6;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-.val{{font-variant-numeric:tabular-nums;text-align:right}}.anexo{{margin-top:40px;border-top:3px double #ccd}}
-@media print{{body{{margin:0}}.anexo{{break-before:page}}}}</style></head><body>
+.val{{font-variant-numeric:tabular-nums;text-align:right}}.anexo{{margin-top:40px;border-top:3px double #ccd}}.ejecutivo{{background:#fff;border:1px solid #e6e4ec;border-top:5px solid #512da8;border-radius:12px;padding:22px;margin:18px 0 28px;box-shadow:0 8px 24px rgba(23,21,47,.06)}}.eyebrow{{color:#512da8;font-size:11px;font-weight:800;letter-spacing:.12em;margin:0 0 5px}}.ejecutivo h2{{border:0;margin:0 0 16px;font-size:21px}}.ejecutivo-grid{{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}}.ejecutivo-cifra{{background:#f5f6fa;border-radius:8px;padding:12px;min-width:0}}.ejecutivo-cifra span,.ejecutivo-cifra small{{display:block;color:#737082;font-size:12px}}.ejecutivo-cifra strong{{display:block;margin:5px 0;font-size:17px;line-height:1.25}}.ejecutivo-pasos{{margin-top:16px;padding-top:13px;border-top:1px solid #e6e4ec}}.ejecutivo-pasos ol{{margin:6px 0 0;padding-left:20px}}.ejecutivo-pasos li{{margin:2px 0}}@media (max-width:640px){{body{{margin:12px auto;padding:0 10px}}.ejecutivo{{padding:16px}}.ejecutivo-grid{{grid-template-columns:1fr}}.barra{{grid-template-columns:1fr 1fr minmax(0,1fr)}}.barra .val{{text-align:left}}}}@media print{{body{{margin:0;background:#fff}}.ejecutivo{{box-shadow:none}}.anexo{{break-before:page}}}}</style></head><body>
 <h1>Informe mensual · {e(_mes(corte))}</h1>
 <p class=meta>Cierre {e(c['cierre']['id'])} (revisión de datos {c['cierre']['revision']}) · corte {e(corte)} · origen {e(str(c['cierre']['origen']))} · informe revisión {revision} · generado {e(generado_en)} por {e(autor)} · unidad: pesos colombianos (COP)</p>
 <p class=aviso>Datos de prueba sintéticos salvo indicación contraria. Las recomendaciones requieren decisión humana. Los hechos confirmados se distinguen de las estimaciones y los escenarios.</p>
+{ejecutivo}
 <h2>Qué cambió</h2><p class=ref>{ref_cierre} Fuente: series mensuales publicadas (hechos confirmados).</p>{cambio}
 <h2>Dónde se concentra la variación</h2><p class=ref>{ref_cierre}</p>{donde or '<p>Sin comparación disponible.</p>'}
 <h2>Qué merece revisión</h2><p class=ref>{ref_cierre} Fuente: agenda del cierre (reglas y modelo; recomendaciones, no ventas).</p>{revision_html}
